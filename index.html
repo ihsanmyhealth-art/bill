@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bill Maker — Legal office invoice &amp; payment tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Bill Maker" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1120;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Top Toolbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 18px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; flex-direction: column; }
+    .brand h1 { margin: 0; font-size: 16px; font-weight: 700; color: #f8fafc; letter-spacing: 0.2px; }
+    .brand span { font-size: 11px; color: var(--muted); }
+
+    .nav-tabs { display: flex; gap: 6px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn:hover { background: #273549; border-color: #475569; }
+    .btn-primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-success { background: #15803d; color: #f8fafc; border-color: #16a34a; }
+    .btn-success:hover { background: #16a34a; }
+    .btn-danger { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+    .btn-danger:hover { background: rgba(239,68,68,0.28); }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .tab-btn.active { background: #334155; border-color: var(--accent); color: #f8fafc; }
+
+    /* Main Workspace */
+    .workspace {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+    .sidebar {
+      width: 410px;
+      min-width: 340px;
+      background: var(--panel-2);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .preview-pane {
+      flex: 1;
+      background: #020617;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="email"], input[type="date"], input[type="number"], select, textarea {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      padding: 7px 9px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; line-height: 1.4; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+    .item-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .expand-link {
+      background: transparent;
+      border: none;
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+    .expand-link:hover { text-decoration: underline; }
+
+    /* Signature Pad */
+    .sig-pad-wrap {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    canvas#sigCanvas { display: block; width: 100%; height: 110px; cursor: crosshair; }
+
+    /* A4 Preview Paper */
+    .a4-page {
+      width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      color: #111827;
+      padding: 16mm 18mm;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.65);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 12px;
+      line-height: 1.45;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .a4-page.compact {
+      padding: 10mm 13mm;
+      font-size: 10.5px;
+      line-height: 1.3;
+    }
+    .a4-page.compact .inv-title { font-size: 18px; margin: 8px 0 6px; }
+    .a4-page.compact .firm-name { font-size: 16px; }
+    .a4-page.compact .items-table th, .a4-page.compact .items-table td { padding: 5px 7px; }
+    .a4-page.compact .sig-img { max-height: 48px; }
+
+    .firm-header {
+      border-bottom: 2px solid #111827;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+    .firm-name { font-size: 19px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+    .firm-meta { font-size: 11px; color: #374151; white-space: pre-line; margin-top: 2px; }
+
+    .inv-meta-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 11px;
+    }
+    .inv-meta-table td { padding: 1px 4px 1px 0; vertical-align: top; }
+    .inv-title {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-decoration: underline;
+      margin: 10px 0 8px;
+    }
+    .re-block {
+      margin: 8px 0 10px;
+      padding: 6px 8px;
+      border-left: 3px solid #111827;
+      background: #f9fafb;
+      font-weight: 700;
+      white-space: pre-line;
+    }
+
+    table.items-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+    }
+    .items-table th, .items-table td {
+      border: 1px solid #111827;
+      padding: 7px 9px;
+      vertical-align: top;
+    }
+    .items-table th {
+      background: #f3f4f6;
+      font-weight: 700;
+      text-align: left;
+    }
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .desc-cell { white-space: pre-line; }
+
+    .footer-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+      align-items: end;
+    }
+    .bank-box {
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      padding: 8px 10px;
+      font-size: 10.5px;
+      border-radius: 4px;
+    }
+    .sig-box { text-align: left; }
+    .sig-img { max-height: 62px; max-width: 180px; display: block; margin: 4px 0; }
+    .sig-line { border-top: 1px solid #111827; width: 200px; margin-top: 6px; padding-top: 4px; }
+
+    /* Payment Tracker View */
+    .tracker-pane {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .kpi-value { font-size: 22px; font-weight: 700; margin-top: 4px; color: #f8fafc; }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    .ledger-table th, .ledger-table td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    .ledger-table th { color: var(--muted); font-size: 11px; text-transform: uppercase; background: #0f172a; }
+    .badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-block;
+    }
+    .badge-paid { background: rgba(34,197,94,0.2); color: #4ade80; }
+    .badge-partial { background: rgba(245,158,11,0.2); color: #fbbf24; }
+    .badge-unpaid { background: rgba(239,68,68,0.2); color: #f87171; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2,6,23,0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 640px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.6);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #15803d;
+      color: #fff;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      display: none;
+      z-index: 1000;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    }
+
+    @media print {
+      @page { size: A4 portrait; margin: 0; }
+      body { background: #fff; height: auto; overflow: visible; }
+      .topbar, .sidebar, .tracker-pane, .modal-backdrop, .toast { display: none !important; }
+      .workspace, .preview-pane { display: block; padding: 0; margin: 0; background: #fff; overflow: visible; }
+      .a4-page {
+        box-shadow: none;
+        width: 210mm;
+        height: 297mm;
+        min-height: 297mm;
+        margin: 0;
+        page-break-after: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Bill Maker</h1>
+      <span>Legal office invoice &amp; payment tracker</span>
+    </div>
+    <div class="nav-tabs">
+      <button class="btn tab-btn active" id="tabEditor" onclick="switchView('editor')">Invoice Editor</button>
+      <button class="btn tab-btn" id="tabTracker" onclick="switchView('tracker')">Payment Tracker</button>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-success" onclick="saveCurrentInvoiceToLedger()" title="Save invoice snapshot to ledger">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save
+      </button>
+      <button class="btn" onclick="openSettingsModal()">Settings</button>
+      <button class="btn btn-primary" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <!-- Editor Workspace -->
+  <div class="workspace" id="editorView">
+    <aside class="sidebar">
+      <!-- Firm / Company -->
+      <section class="card">
+        <div class="card-header">
+          <span>Firm / Company</span>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-sm" onclick="addNewFirm()">+ Add</button>
+            <button class="btn btn-sm btn-danger" onclick="deleteCurrentFirm()">Del</button>
+          </div>
+        </div>
+        <div>
+          <label>Select Firm</label>
+          <select id="firmSelect" onchange="onFirmChange()"></select>
+        </div>
+        <div>
+          <label>Firm Name</label>
+          <input type="text" id="firmName" placeholder="e.g., Your Law Firm Name" oninput="updateFirmField('name', this.value)" />
+        </div>
+        <div>
+          <label>Address</label>
+          <textarea id="firmAddress" rows="2" placeholder="Street address, postcode, state" oninput="updateFirmField('address', this.value)"></textarea>
+        </div>
+        <div class="row">
+          <div>
+            <label>Phone</label>
+            <input type="text" id="firmPhone" placeholder="e.g., 012-3456789" oninput="updateFirmField('phone', this.value)" />
+          </div>
+          <div>
+            <label>Email</label>
+            <input type="email" id="firmEmail" placeholder="office@example.com" oninput="updateFirmField('email', this.value)" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Lawyer / Signer Name</label>
+            <input type="text" id="lawyerName" placeholder="Full Name" oninput="updateFirmField('lawyerName', this.value)" />
+          </div>
+          <div>
+            <label>Designation</label>
+            <input type="text" id="lawyerTitle" placeholder="e.g., Advocate & Solicitor" oninput="updateFirmField('lawyerTitle', this.value)" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Bank Name</label>
+            <input type="text" id="bankName" placeholder="Bank name" oninput="updateFirmField('bankName', this.value)" />
+          </div>
+          <div>
+            <label>Account Number</label>
+            <input type="text" id="accountNumber" placeholder="Account no." oninput="updateFirmField('accountNumber', this.value)" />
+          </div>
+        </div>
+        <div>
+          <label>Account Holder Name</label>
+          <input type="text" id="accountHolder" placeholder="Account holder name" oninput="updateFirmField('accountHolder', this.value)" />
+        </div>
+        <div>
+          <label>Signature (Upload or Draw)</label>
+          <div style="display:flex; gap:6px; margin-bottom:6px;">
+            <input type="file" id="sigUpload" accept="image/*" style="font-size:11px; padding:4px;" onchange="handleSigUpload(event)" />
+            <button class="btn btn-sm" onclick="clearSignature()">Clear</button>
+          </div>
+          <div class="sig-pad-wrap">
+            <canvas id="sigCanvas" width="360" height="110"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Client & Invoice Info -->
+      <section class="card">
+        <div class="card-header">
+          <span>Client &amp; Invoice Details</span>
+          <button class="btn btn-sm" onclick="addNewClient()">+ Save Client</button>
+        </div>
+        <div>
+          <label>Saved Clients</label>
+          <select id="clientSelect" onchange="onClientChange()"></select>
+        </div>
+        <div>
+          <label>Client Name</label>
+          <input type="text" id="clientName" placeholder="Client full name" oninput="updateInvField('clientName', this.value)" />
+        </div>
+        <div>
+          <label>
+            <span>Client Address / Details</span>
+            <button class="expand-link" onclick="openExpandModal('clientAddress', 'Client Address / Details')">Expand</button>
+          </label>
+          <textarea id="clientAddress" rows="3" placeholder="Client address and contact details" oninput="updateInvField('clientAddress', this.value)"></textarea>
+        </div>
+        <div class="row">
+          <div>
+            <label>Invoice No.</label>
+            <input type="text" id="invoiceNo" placeholder="INV/001/2026" oninput="updateInvField('invoiceNo', this.value)" />
+          </div>
+          <div>
+            <label>Invoice Date</label>
+            <input type="date" id="invoiceDate" oninput="updateInvField('date', this.value)" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label>Our Ref</label>
+            <input type="text" id="ourRef" placeholder="REF/001/2026" oninput="updateInvField('ourRef', this.value)" />
+          </div>
+          <div>
+            <label>Your Ref</label>
+            <input type="text" id="yourRef" placeholder="please advise" oninput="updateInvField('yourRef', this.value)" />
+          </div>
+        </div>
+        <div>
+          <label>
+            <span>Matter / Case Description (Re:)</span>
+            <button class="expand-link" onclick="openExpandModal('matter', 'Matter / Case Description (Re:)')">Expand</button>
+          </label>
+          <textarea id="matter" rows="3" placeholder="Case title, court, suit number..." oninput="updateInvField('matter', this.value)"></textarea>
+        </div>
+      </section>
+
+      <!-- Tasks / Line Items -->
+      <section class="card">
+        <div class="card-header">
+          <span>Tasks &amp; Fees</span>
+          <button class="btn btn-sm btn-primary" onclick="addLineItem()">+ Add Task</button>
+        </div>
+        <div id="itemsContainer" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </section>
+    </aside>
+
+    <!-- Live A4 Preview -->
+    <main class="preview-pane">
+      <div class="a4-page compact" id="a4Preview">
+        <div>
+          <div class="firm-header">
+            <div class="firm-name" id="pFirmName"></div>
+            <div class="firm-meta" id="pFirmMeta"></div>
+          </div>
+
+          <div class="inv-meta-grid">
+            <div>
+              <strong>TO:</strong><br />
+              <div id="pClientName" style="font-weight:700;"></div>
+              <div id="pClientAddress" style="white-space:pre-line;"></div>
+            </div>
+            <div>
+              <table class="inv-meta-table">
+                <tr><td><strong>Invoice No.</strong></td><td>: <span id="pInvoiceNo"></span></td></tr>
+                <tr><td><strong>Date</strong></td><td>: <span id="pInvoiceDate"></span></td></tr>
+                <tr><td><strong>Our Ref</strong></td><td>: <span id="pOurRef"></span></td></tr>
+                <tr><td><strong>Your Ref</strong></td><td>: <span id="pYourRef"></span></td></tr>
+              </table>
+            </div>
+          </div>
+
+          <div class="inv-title">INVOICE</div>
+
+          <div class="re-block">RE: <span id="pMatter"></span></div>
+
+          <table class="items-table">
+            <thead>
+              <tr>
+                <th style="width:40px;" class="text-center">NO.</th>
+                <th>ITEM / DESCRIPTION</th>
+                <th style="width:120px;" class="text-right">AMOUNT (RM)</th>
+              </tr>
+            </thead>
+            <tbody id="pItemsBody"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2" class="text-right"><strong>TOTAL PAYABLE (RM)</strong></td>
+                <td class="text-right"><strong id="pTotal">0.00</strong></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="footer-grid">
+          <div class="bank-box">
+            <strong>PAYMENT DETAILS</strong><br />
+            Bank: <span id="pBankName"></span><br />
+            Account Name: <span id="pAccountHolder"></span><br />
+            Account No.: <strong id="pAccountNumber"></strong>
+          </div>
+          <div class="sig-box">
+            Yours faithfully,<br />
+            <strong id="pSigFirmName"></strong>
+            <img id="pSigImg" class="sig-img" style="display:none;" alt="Signature" />
+            <div class="sig-line">
+              <strong id="pLawyerName"></strong><br />
+              <span id="pLawyerTitle" style="font-size:10px;"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Payment Tracker View -->
+  <section class="tracker-pane" id="trackerView">
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Total Billed</div><div class="kpi-value" id="kpiBilled">RM 0.00</div></div>
+      <div class="kpi-card"><div class="kpi-label">Total Collected</div><div class="kpi-value" style="color:#4ade80;" id="kpiCollected">RM 0.00</div></div>
+      <div class="kpi-card"><div class="kpi-label">Outstanding</div><div class="kpi-value" style="color:#f87171;" id="kpiOutstanding">RM 0.00</div></div>
+      <div class="kpi-card"><div class="kpi-label">Invoices Count</div><div class="kpi-value" id="kpiCount">0</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span>Invoice Ledger &amp; Client Payment Trace</span>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="ledgerSearch" placeholder="Search client, invoice no..." style="width:220px;" oninput="renderLedger()" />
+          <select id="ledgerStatusFilter" style="width:130px;" onchange="renderLedger()">
+            <option value="All">All Statuses</option>
+            <option value="Unpaid">Unpaid</option>
+            <option value="Partial">Partial</option>
+            <option value="Paid">Paid</option>
+          </select>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>Invoice No.</th>
+              <th>Date</th>
+              <th>Client</th>
+              <th>Total (RM)</th>
+              <th>Paid (RM)</th>
+              <th>Status</th>
+              <th>Payment Ref / Date</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span>Settings &amp; Data Backup</span>
+        <button class="btn btn-sm" onclick="closeSettingsModal()">Close</button>
+      </div>
+      <label style="justify-content:flex-start; gap:10px; font-size:13px; color:var(--text); cursor:pointer;">
+        <input type="checkbox" id="compactToggle" onchange="toggleCompactMode(this.checked)" style="width:auto;" />
+        Compact 1-Page A4 Mode (Default ON)
+      </label>
+      <hr style="border-color:var(--border); width:100%;" />
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="font-size:12px; color:var(--muted);">Export your firms, bank details, signatures, clients, and payment ledger as a private JSON file, or import a setup JSON file to restore them into this browser.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="exportJSON()">Export JSON</button>
+          <label class="btn" style="margin:0; cursor:pointer;">
+            Import JSON
+            <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;" onchange="importJSON(event)" />
+          </label>
+          <button class="btn btn-danger" onclick="resetAllData()">Reset App Data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expand Text Modal -->
+  <div class="modal-backdrop" id="expandModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span id="expandModalTitle">Edit Text</span>
+        <button class="btn btn-sm" onclick="closeExpandModal()">Close</button>
+      </div>
+      <textarea id="expandModalTextarea" rows="10" oninput="updateExpandMeta()"></textarea>
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <span id="expandMeta" style="font-size:11px; color:var(--muted);">0 lines • 0 chars</span>
+        <button class="btn btn-primary" onclick="applyExpandModal()">Apply Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "bill_maker_app_state_v1";
+
+    function createDefaultGenericState() {
+      return {
+        settings: { compactMode: true },
+        firms: [
+          {
+            id: "firm_default",
+            name: "YOUR FIRM / COMPANY NAME",
+            address: "Office Address Line 1\nPostcode, City, State",
+            phone: "000-0000000",
+            email: "office@example.com",
+            lawyerName: "SIGNER NAME",
+            lawyerTitle: "DESIGNATION",
+            bankName: "Bank Name",
+            accountHolder: "Account Holder Name",
+            accountNumber: "000000000000",
+            signatureDataUrl: ""
+          }
+        ],
+        clients: [
+          {
+            id: "client_sample",
+            name: "SAMPLE CLIENT NAME",
+            address: "Client Address Line 1\nPostcode, City, State"
+          }
+        ],
+        invoices: [],
+        activeFirmId: "firm_default",
+        draft: {
+          invoiceNo: "INV/001/2026",
+          ourRef: "REF/001/2026",
+          yourRef: "please advise",
+          date: new Date().toISOString().slice(0, 10),
+          clientId: "client_sample",
+          clientName: "SAMPLE CLIENT NAME",
+          clientAddress: "Client Address Line 1\nPostcode, City, State",
+          matter: "LEGAL SERVICES / MATTER DESCRIPTION",
+          items: [
+            { id: "item_1", description: "Sample legal task / professional fee", amount: 500.0 }
+          ]
+        }
+      };
+    }
+
+    let state = loadState();
+    let expandTarget = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return createDefaultGenericState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => { t.style.display = "none"; }, 2400);
+    }
+
+    function getActiveFirm() {
+      return state.firms.find(f => f.id === state.activeFirmId) || state.firms[0];
+    }
+
+    function switchView(view) {
+      document.getElementById("editorView").style.display = view === "editor" ? "flex" : "none";
+      document.getElementById("trackerView").style.display = view === "tracker" ? "flex" : "none";
+      document.getElementById("tabEditor").classList.toggle("active", view === "editor");
+      document.getElementById("tabTracker").classList.toggle("active", view === "tracker");
+      if (view === "tracker") renderLedger();
+    }
+
+    function renderAll() {
+      // Firms dropdown
+      const firmSelect = document.getElementById("firmSelect");
+      firmSelect.innerHTML = state.firms.map(f => `<option value="${f.id}">${escapeHtml(f.name || "Untitled Firm")}</option>`).join("");
+      const firm = getActiveFirm();
+      if (firm) {
+        state.activeFirmId = firm.id;
+        firmSelect.value = firm.id;
+        document.getElementById("firmName").value = firm.name || "";
+        document.getElementById("firmAddress").value = firm.address || "";
+        document.getElementById("firmPhone").value = firm.phone || "";
+        document.getElementById("firmEmail").value = firm.email || "";
+        document.getElementById("lawyerName").value = firm.lawyerName || "";
+        document.getElementById("lawyerTitle").value = firm.lawyerTitle || "";
+        document.getElementById("bankName").value = firm.bankName || "";
+        document.getElementById("accountHolder").value = firm.accountHolder || "";
+        document.getElementById("accountNumber").value = firm.accountNumber || "";
+      }
+
+      // Clients dropdown
+      const clientSelect = document.getElementById("clientSelect");
+      clientSelect.innerHTML = `<option value="">-- Select saved client --</option>` +
+        state.clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+      clientSelect.value = state.draft.clientId || "";
+
+      // Draft fields
+      document.getElementById("clientName").value = state.draft.clientName || "";
+      document.getElementById("clientAddress").value = state.draft.clientAddress || "";
+      document.getElementById("invoiceNo").value = state.draft.invoiceNo || "";
+      document.getElementById("invoiceDate").value = state.draft.date || "";
+      document.getElementById("ourRef").value = state.draft.ourRef || "";
+      document.getElementById("yourRef").value = state.draft.yourRef || "";
+      document.getElementById("matter").value = state.draft.matter || "";
+
+      // Compact mode
+      const isCompact = state.settings?.compactMode !== false;
+      document.getElementById("compactToggle").checked = isCompact;
+      document.getElementById("a4Preview").classList.toggle("compact", isCompact);
+
+      renderItemsSidebar();
+      renderPreview();
+    }
+
+    function renderItemsSidebar() {
+      const container = document.getElementById("itemsContainer");
+      container.innerHTML = state.draft.items.map((item, idx) => `
+        <div class="item-box">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <strong style="font-size:11px; color:var(--muted);">Task #${idx + 1}</strong>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="expand-link" onclick="openExpandModal('item:${idx}', 'Task #${idx + 1} Description')">Expand</button>
+              <button class="btn btn-sm btn-danger" onclick="removeLineItem(${idx})">Remove</button>
+            </div>
+          </div>
+          <textarea rows="3" placeholder="Task description..." oninput="updateItemField(${idx}, 'description', this.value)">${escapeHtml(item.description || "")}</textarea>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <label style="margin:0; white-space:nowrap;">Amount (RM)</label>
+            <input type="number" step="0.01" value="${item.amount}" oninput="updateItemField(${idx}, 'amount', parseFloat(this.value) || 0)" />
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderPreview() {
+      const firm = getActiveFirm() || {};
+      document.getElementById("pFirmName").textContent = firm.name || "";
+      const metaParts = [firm.address, firm.phone ? `Tel: ${firm.phone}` : "", firm.email ? `Email: ${firm.email}` : ""].filter(Boolean);
+      document.getElementById("pFirmMeta").textContent = metaParts.join("\n");
+
+      document.getElementById("pClientName").textContent = state.draft.clientName || "";
+      document.getElementById("pClientAddress").textContent = state.draft.clientAddress || "";
+      document.getElementById("pInvoiceNo").textContent = state.draft.invoiceNo || "";
+      document.getElementById("pInvoiceDate").textContent = formatDisplayDate(state.draft.date);
+      document.getElementById("pOurRef").textContent = state.draft.ourRef || "";
+      document.getElementById("pYourRef").textContent = state.draft.yourRef || "";
+      document.getElementById("pMatter").textContent = state.draft.matter || "";
+
+      const tbody = document.getElementById("pItemsBody");
+      let total = 0;
+      tbody.innerHTML = state.draft.items.map((item, idx) => {
+        const amt = Number(item.amount) || 0;
+        total += amt;
+        return `
+          <tr>
+            <td class="text-center">${idx + 1}.</td>
+            <td class="desc-cell">${escapeHtml(item.description || "")}</td>
+            <td class="text-right">${formatMoney(amt)}</td>
+          </tr>
+        `;
+      }).join("");
+      document.getElementById("pTotal").textContent = formatMoney(total);
+
+      document.getElementById("pBankName").textContent = firm.bankName || "";
+      document.getElementById("pAccountHolder").textContent = firm.accountHolder || "";
+      document.getElementById("pAccountNumber").textContent = firm.accountNumber || "";
+      document.getElementById("pSigFirmName").textContent = firm.name || "";
+      document.getElementById("pLawyerName").textContent = firm.lawyerName || "";
+      document.getElementById("pLawyerTitle").textContent = firm.lawyerTitle || "";
+
+      const sigImg = document.getElementById("pSigImg");
+      if (firm.signatureDataUrl) {
+        sigImg.src = firm.signatureDataUrl;
+        sigImg.style.display = "block";
+      } else {
+        sigImg.style.display = "none";
+      }
+    }
+
+    // Updates
+    function updateFirmField(key, val) {
+      const f = getActiveFirm();
+      if (!f) return;
+      f[key] = val;
+      if (key === "name") {
+        const opt = document.querySelector(`#firmSelect option[value="${f.id}"]`);
+        if (opt) opt.textContent = val || "Untitled Firm";
+      }
+      saveState();
+      renderPreview();
+    }
+
+    function updateInvField(key, val) {
+      state.draft[key] = val;
+      saveState();
+      renderPreview();
+    }
+
+    function updateItemField(idx, key, val) {
+      state.draft.items[idx][key] = val;
+      saveState();
+      renderPreview();
+    }
+
+    function onFirmChange() {
+      state.activeFirmId = document.getElementById("firmSelect").value;
+      saveState();
+      renderAll();
+    }
+
+    function addNewFirm() {
+      const id = "firm_" + Date.now();
+      state.firms.push({
+        id, name: "NEW FIRM / COMPANY", address: "", phone: "", email: "",
+        lawyerName: "", lawyerTitle: "", bankName: "", accountHolder: "", accountNumber: "", signatureDataUrl: ""
+      });
+      state.activeFirmId = id;
+      saveState();
+      renderAll();
+      showToast("New firm added");
+    }
+
+    function deleteCurrentFirm() {
+      if (state.firms.length <= 1) return showToast("At least one firm is required");
+      if (!confirm("Delete this firm profile?")) return;
+      state.firms = state.firms.filter(f => f.id !== state.activeFirmId);
+      state.activeFirmId = state.firms[0].id;
+      saveState();
+      renderAll();
+    }
+
+    function onClientChange() {
+      const id = document.getElementById("clientSelect").value;
+      state.draft.clientId = id;
+      const c = state.clients.find(x => x.id === id);
+      if (c) {
+        state.draft.clientName = c.name;
+        state.draft.clientAddress = c.address;
+      }
+      saveState();
+      renderAll();
+    }
+
+    function addNewClient() {
+      const name = (state.draft.clientName || "").trim();
+      if (!name) return showToast("Enter a client name first");
+      const id = "client_" + Date.now();
+      state.clients.push({ id, name, address: state.draft.clientAddress || "" });
+      state.draft.clientId = id;
+      saveState();
+      renderAll();
+      showToast("Client saved");
+    }
+
+    function addLineItem() {
+      state.draft.items.push({ id: "item_" + Date.now(), description: "", amount: 0 });
+      saveState();
+      renderItemsSidebar();
+      renderPreview();
+    }
+
+    function removeLineItem(idx) {
+      state.draft.items.splice(idx, 1);
+      saveState();
+      renderItemsSidebar();
+      renderPreview();
+    }
+
+    // Expand Modal
+    function openExpandModal(target, title) {
+      expandTarget = target;
+      document.getElementById("expandModalTitle").textContent = title;
+      let val = "";
+      if (target === "clientAddress") val = state.draft.clientAddress || "";
+      else if (target === "matter") val = state.draft.matter || "";
+      else if (target.startsWith("item:")) {
+        const idx = parseInt(target.split(":")[1], 10);
+        val = state.draft.items[idx]?.description || "";
+      }
+      document.getElementById("expandModalTextarea").value = val;
+      updateExpandMeta();
+      document.getElementById("expandModal").classList.add("open");
+    }
+    function closeExpandModal() {
+      document.getElementById("expandModal").classList.remove("open");
+      expandTarget = null;
+    }
+    function updateExpandMeta() {
+      const val = document.getElementById("expandModalTextarea").value;
+      const lines = val ? val.split("\n").length : 0;
+      document.getElementById("expandMeta").textContent = `${lines} lines • ${val.length} chars`;
+    }
+    function applyExpandModal() {
+      const val = document.getElementById("expandModalTextarea").value;
+      if (expandTarget === "clientAddress") state.draft.clientAddress = val;
+      else if (expandTarget === "matter") state.draft.matter = val;
+      else if (expandTarget && expandTarget.startsWith("item:")) {
+        const idx = parseInt(expandTarget.split(":")[1], 10);
+        if (state.draft.items[idx]) state.draft.items[idx].description = val;
+      }
+      saveState();
+      renderAll();
+      closeExpandModal();
+    }
+
+    // Settings Modal
+    function openSettingsModal() { document.getElementById("settingsModal").classList.add("open"); }
+    function closeSettingsModal() { document.getElementById("settingsModal").classList.remove("open"); }
+    function toggleCompactMode(checked) {
+      state.settings = state.settings || {};
+      state.settings.compactMode = checked;
+      saveState();
+      document.getElementById("a4Preview").classList.toggle("compact", checked);
+    }
+
+    // Signature Pad & Upload
+    const canvas = document.getElementById("sigCanvas");
+    const ctx = canvas.getContext("2d");
+    let drawing = false;
+    ctx.strokeStyle = "#111827";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+
+    canvas.addEventListener("pointerdown", e => {
+      drawing = true;
+      const rect = canvas.getBoundingClientRect();
+      ctx.beginPath();
+      ctx.moveTo((e.clientX - rect.left) * (canvas.width / rect.width), (e.clientY - rect.top) * (canvas.height / rect.height));
+    });
+    canvas.addEventListener("pointermove", e => {
+      if (!drawing) return;
+      const rect = canvas.getBoundingClientRect();
+      ctx.lineTo((e.clientX - rect.left) * (canvas.width / rect.width), (e.clientY - rect.top) * (canvas.height / rect.height));
+      ctx.stroke();
+    });
+    window.addEventListener("pointerup", () => {
+      if (!drawing) return;
+      drawing = false;
+      updateFirmField("signatureDataUrl", canvas.toDataURL("image/png"));
+    });
+
+    function clearSignature() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      updateFirmField("signatureDataUrl", "");
+    }
+    function handleSigUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        updateFirmField("signatureDataUrl", ev.target.result);
+        showToast("Signature saved");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // Ledger / Payment Tracker
+    function saveCurrentInvoiceToLedger() {
+      const total = state.draft.items.reduce((s, it) => s + (Number(it.amount) || 0), 0);
+      const entry = {
+        id: "inv_" + Date.now(),
+        invoiceNo: state.draft.invoiceNo || "DRAFT",
+        ourRef: state.draft.ourRef || "",
+        yourRef: state.draft.yourRef || "",
+        date: state.draft.date || new Date().toISOString().slice(0, 10),
+        firmId: state.activeFirmId,
+        clientId: state.draft.clientId || "",
+        clientName: state.draft.clientName || "Unnamed Client",
+        clientAddress: state.draft.clientAddress || "",
+        matter: state.draft.matter || "",
+        items: JSON.parse(JSON.stringify(state.draft.items)),
+        total,
+        status: "Unpaid",
+        amountPaid: 0,
+        paymentDate: "",
+        paymentRef: ""
+      };
+      state.invoices.unshift(entry);
+      saveState();
+      showToast("Invoice saved to Payment Tracker");
+    }
+
+    function renderLedger() {
+      const q = (document.getElementById("ledgerSearch").value || "").toLowerCase();
+      const statusFilter = document.getElementById("ledgerStatusFilter").value;
+      const filtered = state.invoices.filter(inv => {
+        const matchQ = !q || (inv.clientName || "").toLowerCase().includes(q) || (inv.invoiceNo || "").toLowerCase().includes(q);
+        const matchS = statusFilter === "All" || inv.status === statusFilter;
+        return matchQ && matchS;
+      });
+
+      let billed = 0, collected = 0;
+      state.invoices.forEach(i => { billed += Number(i.total) || 0; collected += Number(i.amountPaid) || 0; });
+      document.getElementById("kpiBilled").textContent = "RM " + formatMoney(billed);
+      document.getElementById("kpiCollected").textContent = "RM " + formatMoney(collected);
+      document.getElementById("kpiOutstanding").textContent = "RM " + formatMoney(Math.max(0, billed - collected));
+      document.getElementById("kpiCount").textContent = state.invoices.length;
+
+      document.getElementById("ledgerBody").innerHTML = filtered.map(inv => {
+        const bClass = inv.status === "Paid" ? "badge-paid" : (inv.status === "Partial" ? "badge-partial" : "badge-unpaid");
+        return `
+          <tr>
+            <td><strong>${escapeHtml(inv.invoiceNo)}</strong></td>
+            <td>${escapeHtml(inv.date)}</td>
+            <td>${escapeHtml(inv.clientName)}</td>
+            <td>${formatMoney(inv.total)}</td>
+            <td><input type="number" step="0.01" value="${inv.amountPaid || 0}" style="width:90px;" onchange="updateLedgerField('${inv.id}','amountPaid',parseFloat(this.value)||0)" /></td>
+            <td>
+              <select style="width:95px;" onchange="updateLedgerField('${inv.id}','status',this.value)">
+                <option value="Unpaid" ${inv.status==="Unpaid"?"selected":""}>Unpaid</option>
+                <option value="Partial" ${inv.status==="Partial"?"selected":""}>Partial</option>
+                <option value="Paid" ${inv.status==="Paid"?"selected":""}>Paid</option>
+              </select>
+            </td>
+            <td>
+              <input type="text" placeholder="Ref / Date" value="${escapeHtml(inv.paymentRef || "")}" style="width:130px;" onchange="updateLedgerField('${inv.id}','paymentRef',this.value)" />
+            </td>
+            <td style="white-space:nowrap;">
+              <button class="btn btn-sm" onclick="loadInvoiceToEditor('${inv.id}')">Load</button>
+              <button class="btn btn-sm btn-danger" onclick="deleteLedgerInvoice('${inv.id}')">Del</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="8" style="text-align:center; color:var(--muted); padding:20px;">No saved invoices yet. Click Save in the toolbar to record one.</td></tr>`;
+    }
+
+    function updateLedgerField(id, key, val) {
+      const inv = state.invoices.find(x => x.id === id);
+      if (!inv) return;
+      inv[key] = val;
+      if (key === "amountPaid") {
+        if (val >= inv.total && inv.total > 0) inv.status = "Paid";
+        else if (val > 0) inv.status = "Partial";
+        else inv.status = "Unpaid";
+      } else if (key === "status" && val === "Paid") {
+        inv.amountPaid = inv.total;
+      }
+      saveState();
+      renderLedger();
+    }
+
+    function loadInvoiceToEditor(id) {
+      const inv = state.invoices.find(x => x.id === id);
+      if (!inv) return;
+      if (inv.firmId) state.activeFirmId = inv.firmId;
+      state.draft = {
+        invoiceNo: inv.invoiceNo,
+        ourRef: inv.ourRef || "",
+        yourRef: inv.yourRef || "",
+        date: inv.date,
+        clientId: inv.clientId || "",
+        clientName: inv.clientName,
+        clientAddress: inv.clientAddress || "",
+        matter: inv.matter || "",
+        items: JSON.parse(JSON.stringify(inv.items || []))
+      };
+      saveState();
+      renderAll();
+      switchView("editor");
+      showToast("Loaded into editor");
+    }
+
+    function deleteLedgerInvoice(id) {
+      if (!confirm("Delete this saved invoice record?")) return;
+      state.invoices = state.invoices.filter(x => x.id !== id);
+      saveState();
+      renderLedger();
+    }
+
+    // Export / Import JSON
+    function exportJSON() {
+      const dataStr = JSON.stringify({
+        version: "1.0",
+        settings: state.settings,
+        firms: state.firms,
+        clients: state.clients,
+        invoices: state.invoices
+      }, null, 2);
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bill-maker-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported JSON backup");
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data.settings) state.settings = data.settings;
+          if (Array.isArray(data.firms) && data.firms.length) {
+            state.firms = data.firms;
+            state.activeFirmId = data.firms[0].id;
+          }
+          if (Array.isArray(data.clients)) state.clients = data.clients;
+          if (Array.isArray(data.invoices)) {
+            state.invoices = data.invoices;
+            // Also load the first invoice into the draft if present
+            const first = data.invoices[0];
+            if (first) {
+              state.draft = {
+                invoiceNo: first.invoiceNo || "",
+                ourRef: first.ourRef || "",
+                yourRef: first.yourRef || "",
+                date: first.date || new Date().toISOString().slice(0, 10),
+                clientId: first.clientId || "",
+                clientName: first.clientName || "",
+                clientAddress: first.clientAddress || "",
+                matter: first.matter || "",
+                items: Array.isArray(first.items) ? first.items : []
+              };
+            }
+          }
+          saveState();
+          renderAll();
+          closeSettingsModal();
+          showToast("Setup & data imported!");
+        } catch (err) {
+          alert("Invalid JSON file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetAllData() {
+      if (!confirm("Reset Bill Maker to generic blank defaults? Export a JSON backup first if needed.")) return;
+      state = createDefaultGenericState();
+      saveState();
+      renderAll();
+      closeSettingsModal();
+      showToast("Reset to generic defaults");
+    }
+
+    // Helpers
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+    function formatMoney(n) {
+      return (Number(n) || 0).toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function formatDisplayDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso + "T00:00:00");
+      if (isNaN(d)) return iso;
+      return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    }
+
+    renderAll();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
